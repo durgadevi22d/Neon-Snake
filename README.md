@@ -5,7 +5,7 @@ A fast, neon-styled Snake game built as one self-contained HTML file. No librari
 
 ## How to run
 
-1. Download `index_snake.html`.
+1. Download `index.html`.
 2. Double-click it (or drag it into any browser). That is it.
 
 Works on desktop (keyboard) and phone (swipe or the on-screen pad).
