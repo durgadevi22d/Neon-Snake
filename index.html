@@ -273,9 +273,7 @@
     <div id="leaderboard"><p class="empty-note">No games yet. Play your first round!</p></div>
   </div>
 
-  <p class="hint">Every finished game is saved in your browser and can be exported as CSV for Power BI.</p>
-
-<script>
+  <script>
 (function () {
   'use strict';
 
@@ -443,20 +441,31 @@
       ctx.beginPath(); ctx.moveTo(0, i * CELL); ctx.lineTo(canvas.width, i * CELL); ctx.stroke();
     }
 
-    // food: big bright apple with white ring, always visible
-    var pulse = 1 + Math.sin(performance.now() / 250) * 0.08;
+    // food: big bright apple, drawn identically every frame.
+    // Fixed size (no pulse), everything fits inside the cell so it can
+    // never be clipped at the board edge, and shadow state is isolated.
     var fx = food.x * CELL + CELL / 2;
     var fy = food.y * CELL + CELL / 2;
-    var fr = (CELL / 2 - 1) * pulse;
+    var fr = CELL / 2 - 2;
+    ctx.save();
     ctx.shadowBlur = 0;
+    ctx.shadowColor = 'rgba(0,0,0,0)';
+    // halo, exactly one cell wide so it never clips at the edges
     ctx.fillStyle = T.foodHalo;
-    ctx.beginPath(); ctx.arc(fx, fy, fr + 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(fx, fy, CELL / 2, 0, Math.PI * 2); ctx.fill();
+    // apple body
     ctx.fillStyle = T.food;
     ctx.beginPath(); ctx.arc(fx, fy, fr, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = T.foodRing;
+    // ring
+    ctx.lineWidth = 2.5; ctx.strokeStyle = T.foodRing;
     ctx.beginPath(); ctx.arc(fx, fy, fr, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.beginPath(); ctx.arc(fx - fr * 0.3, fy - fr * 0.3, fr * 0.22, 0, Math.PI * 2); ctx.fill();
+    // little leaf
+    ctx.fillStyle = T.foodLeaf;
+    ctx.beginPath(); ctx.ellipse(fx + 3, fy - fr + 2, 2.5, 1.5, -0.6, 0, Math.PI * 2); ctx.fill();
+    // highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath(); ctx.arc(fx - fr * 0.32, fy - fr * 0.32, fr * 0.24, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
 
     // snake
     for (var i = snake.length - 1; i >= 0; i--) {
@@ -477,8 +486,8 @@
   function themeColors() {
     var light = document.documentElement.getAttribute('data-theme') === 'light';
     return light ?
-      { light: true, board: '#f4f7ff', grid: 'rgba(27,31,59,0.10)', food: '#e11d48', foodHalo: 'rgba(225,29,72,0.25)', foodRing: '#7f0a28', head: '#064e24' } :
-      { light: false, board: '#0b0e1d', grid: 'rgba(255,255,255,0.05)', food: '#ff3b5c', foodHalo: 'rgba(255,59,92,0.35)', foodRing: '#ffffff', head: '#baffd9' };
+      { light: true, board: '#f4f7ff', grid: 'rgba(27,31,59,0.10)', food: '#e11d48', foodHalo: 'rgba(225,29,72,0.22)', foodRing: '#7f0a28', foodLeaf: '#15803d', head: '#064e24' } :
+      { light: false, board: '#0b0e1d', grid: 'rgba(255,255,255,0.05)', food: '#ff3b5c', foodHalo: 'rgba(255,59,92,0.30)', foodRing: '#ffffff', foodLeaf: '#4ade80', head: '#baffd9' };
   }
 
   function roundRect(c, x, y, w, h, r) {
