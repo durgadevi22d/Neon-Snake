@@ -48,6 +48,7 @@
     overflow-x: hidden;
     -webkit-user-select: none; user-select: none;
   }
+  button, canvas { touch-action: manipulation; }
   body > * { flex-shrink: 0; position: relative; z-index: 1; }
   /* frosted-glass backdrop: soft colour blobs that drift slowly */
   body::before, body::after {
@@ -152,6 +153,7 @@
   .dpad button {
     background: var(--btn-ghost-bg); border: 1px solid var(--card-border); border-radius: 14px;
     color: var(--text); font-size: 1.4rem; touch-action: none;
+    transition: none; -webkit-touch-callout: none;
   }
   .dpad button:active { background: rgba(57,255,136,0.25); }
   .dpad .up { grid-column: 2; grid-row: 1; } .dpad .left { grid-column: 1; grid-row: 2; }
@@ -284,6 +286,7 @@
   var INTERVAL_DROP = 9;       // ms faster per level
   var POINTS_PER_LEVEL = 5;
   var DEATH_MS = 750;
+  var TURN_LAG = 40;           // max ms between a tap and the snake actually turning
 
   // ---------- State ----------
   // idle -> running <-> paused -> dying -> over
@@ -629,8 +632,11 @@
       playMs += dt;
       acc += dt;
       var guard = 0;
-      while (acc >= stepInterval && state === 'running' && guard++ < 4) {
-        acc -= stepInterval;
+      // A pending turn shortens the wait, so taps feel instant instead of waiting for the next tick.
+      while (state === 'running' && guard++ < 4) {
+        var need = dirQueue.length ? Math.min(stepInterval, TURN_LAG) : stepInterval;
+        if (acc < need) break;
+        acc = acc >= stepInterval ? acc - stepInterval : 0;
         step();
       }
       var sec = Math.floor(playMs / 1000);
@@ -754,7 +760,7 @@
     if (!touchStart) return;
     var t = e.touches[0];
     var dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
-    if (Math.abs(dx) < 22 && Math.abs(dy) < 22) return;
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
     if (Math.abs(dx) > Math.abs(dy)) setDirection(dx > 0 ? 'right' : 'left');
     else setDirection(dy > 0 ? 'down' : 'up');
     touchStart = { x: t.clientX, y: t.clientY };
@@ -762,10 +768,17 @@
   canvas.addEventListener('touchend', function () { touchStart = null; }, { passive: true });
 
   // On-screen d-pad
-  $('dpad').addEventListener('pointerdown', function (e) {
-    var btn = e.target.closest('button[data-dir]');
-    if (btn) { setDirection(btn.dataset.dir); e.preventDefault(); }
-  });
+  var lastPadTs = 0;
+  function padPress(e) {
+    var btn = e.target.closest && e.target.closest('button[data-dir]');
+    if (!btn) return;
+    e.preventDefault();
+    if (e.timeStamp - lastPadTs < 30 && e.type === 'pointerdown') return;   // already handled by touchstart
+    lastPadTs = e.timeStamp;
+    setDirection(btn.dataset.dir);
+  }
+  $('dpad').addEventListener('touchstart', padPress, { passive: false });
+  $('dpad').addEventListener('pointerdown', padPress);
 
   // Auto-pause when the tab is hidden
   document.addEventListener('visibilitychange', function () {
